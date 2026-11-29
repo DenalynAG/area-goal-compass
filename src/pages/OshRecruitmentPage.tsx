@@ -60,7 +60,7 @@ export default function OshRecruitmentPage() {
   const [searchParams] = useSearchParams();
   const areaParam = searchParams.get("area");
   const myAreaIds = useMemo(() => (memberships as any[]).filter(m => m.user_id === user?.id).map(m => m.area_id), [memberships, user?.id]);
-  const leaderAreaId = areaParam && myAreaIds.includes(areaParam) ? areaParam : (myAreaIds[0] ?? null);
+  const leaderAreaId = areaParam && (allowed || myAreaIds.includes(areaParam)) ? areaParam : (myAreaIds[0] ?? null);
   const { data: vacancies = [] } = useQuery({
     queryKey: ["recruitment_vacancies"], enabled: canSee,
     queryFn: async () => { const { data, error } = await db.from("recruitment_vacancies").select("*").order("created_at", { ascending: false }); if (error) throw error; return data as Vacancy[]; },
@@ -72,6 +72,9 @@ export default function OshRecruitmentPage() {
   const refresh = () => { qc.invalidateQueries({ queryKey: ["recruitment_vacancies"] }); qc.invalidateQueries({ queryKey: ["recruitment_candidates"] }); };
 
   const areaName = (id?: string) => (areas as any[]).find(a => a.id === id)?.name ?? "—";
+  // Area entry (except Recursos Humanos): only "+ Vacante" and "Solicitudes", for every role
+  const areaMode = !!areaParam && norm(areaName(areaParam)) !== norm("Recursos Humanos");
+  const simpleView = !allowed || areaMode;
   const personName = (id?: string) => (profiles as any[]).find(p => p.id === id)?.name ?? "—";
   const subName = (id?: string) => (subareas as any[]).find(a => a.id === id)?.name ?? "—";
   const stageLabel = (v?: string) => STAGES.find(o => o.value === v)?.label ?? v ?? "—";
@@ -112,9 +115,9 @@ export default function OshRecruitmentPage() {
       positions_required: Number(f.positions_required) || 1, status: f.status, closing_date: f.closing_date || null,
       subarea_id: f.subarea_id || null,
     };
-    if (!allowed) {
+    if (simpleView) {
       if (f.id) return;
-      if (!f.area_id || !myAreaIds.includes(f.area_id)) return toast.error("Selecciona una de tus áreas asignadas");
+      if (!f.area_id || (!allowed && !myAreaIds.includes(f.area_id))) return toast.error("Selecciona una de tus áreas asignadas");
       const { error } = await db.from("recruitment_vacancies").insert({ ...payload, status: "activa", closing_date: null, approval_status: "pendiente", requesting_leader_id: payload.requesting_leader_id ?? user?.id, created_by: user?.id });
       if (error) return toast.error(error.message);
       toast.success("Solicitud enviada a Recursos Humanos"); setVForm(null); return refresh();
@@ -198,7 +201,7 @@ export default function OshRecruitmentPage() {
       <Dialog open={!!vForm} onOpenChange={o => !o && setVForm(null)}>
         <DialogContent>
           {vForm && <>
-            <DialogHeader><DialogTitle>{vForm.id ? `Editar ${vForm.code}` : (allowed ? "Nueva vacante" : "Solicitar vacante")}</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>{vForm.id ? `Editar ${vForm.code}` : (!simpleView ? "Nueva vacante" : "Solicitar vacante")}</DialogTitle></DialogHeader>
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2"><Label>Cargo *</Label><Input value={vForm.position ?? ""} onChange={e => setVForm({ ...vForm, position: e.target.value })} /></div>
               <div><Label>Área</Label><SearchableSelect options={[{ value: NONE, label: "Sin área" }, ...(areas as any[]).filter(a => allowed || myAreaIds.includes(a.id)).map(a => ({ value: a.id, label: a.name }))]} value={vForm.area_id ?? NONE} onValueChange={v => setVForm({ ...vForm, area_id: v === NONE ? null : v, subarea_id: null })} /></div>
@@ -206,18 +209,18 @@ export default function OshRecruitmentPage() {
               <div><Label>Ciudad</Label><Input value={vForm.city ?? ""} onChange={e => setVForm({ ...vForm, city: e.target.value })} /></div>
               <div><Label>Tipo</Label><SearchableSelect options={TYPES} value={vForm.vacancy_type} onValueChange={v => setVForm({ ...vForm, vacancy_type: v })} /></div>
               <div><Label>Posiciones requeridas</Label><Input type="number" min={1} value={vForm.positions_required} onChange={e => setVForm({ ...vForm, positions_required: e.target.value })} /></div>
-              {allowed && <div className="col-span-2"><Label>Líder solicitante</Label><SearchableSelect options={[{ value: NONE, label: "Sin líder" }, ...(profiles as any[]).filter(p => p.is_active !== false).map(p => ({ value: p.id, label: p.name }))]} value={vForm.requesting_leader_id ?? NONE} onValueChange={v => setVForm({ ...vForm, requesting_leader_id: v === NONE ? null : v })} /></div>}
+              {!simpleView && <div className="col-span-2"><Label>Líder solicitante</Label><SearchableSelect options={[{ value: NONE, label: "Sin líder" }, ...(profiles as any[]).filter(p => p.is_active !== false).map(p => ({ value: p.id, label: p.name }))]} value={vForm.requesting_leader_id ?? NONE} onValueChange={v => setVForm({ ...vForm, requesting_leader_id: v === NONE ? null : v })} /></div>}
               <div><Label>Fecha de apertura</Label><Input type="date" value={vForm.opening_date ?? ""} onChange={e => setVForm({ ...vForm, opening_date: e.target.value })} /></div>
-              {allowed && <><div><Label>Estado</Label><SearchableSelect options={V_STATUS} value={vForm.status} onValueChange={v => setVForm({ ...vForm, status: v, closing_date: v === "cerrada" ? (vForm.closing_date || today) : vForm.closing_date })} /></div>
+              {!simpleView && <><div><Label>Estado</Label><SearchableSelect options={V_STATUS} value={vForm.status} onValueChange={v => setVForm({ ...vForm, status: v, closing_date: v === "cerrada" ? (vForm.closing_date || today) : vForm.closing_date })} /></div>
               <div><Label>Fecha de cierre</Label><Input type="date" value={vForm.closing_date ?? ""} onChange={e => setVForm({ ...vForm, closing_date: e.target.value })} /></div></>}
             </div>
-            <DialogFooter><Button variant="outline" onClick={() => setVForm(null)}>Cancelar</Button><Button onClick={saveVacancy}>{allowed ? "Guardar" : "Enviar solicitud"}</Button></DialogFooter>
+            <DialogFooter><Button variant="outline" onClick={() => setVForm(null)}>Cancelar</Button><Button onClick={saveVacancy}>{!simpleView ? "Guardar" : "Enviar solicitud"}</Button></DialogFooter>
           </>}
         </DialogContent>
       </Dialog>
   );
 
-  if (!allowed) {
+  if (simpleView) {
     const areaVacancies = vacancies.filter((v: Vacancy) => v.area_id === leaderAreaId);
     return (
     <div className="p-6 space-y-4">
