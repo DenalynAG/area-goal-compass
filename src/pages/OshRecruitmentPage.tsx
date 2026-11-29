@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { useAreas, useProfiles, useSubareas } from "@/hooks/useSupabaseData";
+import { useAreas, useProfiles, useSubareas, useMemberships } from "@/hooks/useSupabaseData";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,6 +52,11 @@ export default function OshRecruitmentPage() {
   const { data: profiles = [] } = useProfiles();
   const { data: subareas = [] } = useSubareas();
   const canSee = allowed || isLeader;
+  const { data: memberships = [] } = useMemberships();
+  const [searchParams] = useSearchParams();
+  const areaParam = searchParams.get("area");
+  const myAreaIds = useMemo(() => (memberships as any[]).filter(m => m.user_id === user?.id).map(m => m.area_id), [memberships, user?.id]);
+  const leaderAreaId = areaParam && myAreaIds.includes(areaParam) ? areaParam : (myAreaIds[0] ?? null);
   const { data: vacancies = [] } = useQuery({
     queryKey: ["recruitment_vacancies"], enabled: canSee,
     queryFn: async () => { const { data, error } = await db.from("recruitment_vacancies").select("*").order("created_at", { ascending: false }); if (error) throw error; return data as Vacancy[]; },
@@ -104,6 +110,7 @@ export default function OshRecruitmentPage() {
     };
     if (!allowed) {
       if (f.id) return;
+      if (!f.area_id || !myAreaIds.includes(f.area_id)) return toast.error("Selecciona una de tus áreas asignadas");
       const { error } = await db.from("recruitment_vacancies").insert({ ...payload, status: "activa", closing_date: null, approval_status: "pendiente", requesting_leader_id: payload.requesting_leader_id ?? user?.id, created_by: user?.id });
       if (error) return toast.error(error.message);
       toast.success("Solicitud enviada a Recursos Humanos"); setVForm(null); return refresh();
@@ -190,7 +197,7 @@ export default function OshRecruitmentPage() {
             <DialogHeader><DialogTitle>{vForm.id ? `Editar ${vForm.code}` : (allowed ? "Nueva vacante" : "Solicitar vacante")}</DialogTitle></DialogHeader>
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2"><Label>Cargo *</Label><Input value={vForm.position ?? ""} onChange={e => setVForm({ ...vForm, position: e.target.value })} /></div>
-              <div><Label>Área</Label><SearchableSelect options={[{ value: NONE, label: "Sin área" }, ...(areas as any[]).map(a => ({ value: a.id, label: a.name }))]} value={vForm.area_id ?? NONE} onValueChange={v => setVForm({ ...vForm, area_id: v === NONE ? null : v, subarea_id: null })} /></div>
+              <div><Label>Área</Label><SearchableSelect options={[{ value: NONE, label: "Sin área" }, ...(areas as any[]).filter(a => allowed || myAreaIds.includes(a.id)).map(a => ({ value: a.id, label: a.name }))]} value={vForm.area_id ?? NONE} onValueChange={v => setVForm({ ...vForm, area_id: v === NONE ? null : v, subarea_id: null })} /></div>
               <div><Label>Subárea</Label><SearchableSelect options={[{ value: NONE, label: "Sin subárea" }, ...(subareas as any[]).filter(x => !vForm.area_id || x.area_id === vForm.area_id).map(x => ({ value: x.id, label: x.name }))]} value={vForm.subarea_id ?? NONE} onValueChange={v => setVForm({ ...vForm, subarea_id: v === NONE ? null : v })} /></div>
               <div><Label>Ciudad</Label><Input value={vForm.city ?? ""} onChange={e => setVForm({ ...vForm, city: e.target.value })} /></div>
               <div><Label>Tipo</Label><SearchableSelect options={TYPES} value={vForm.vacancy_type} onValueChange={v => setVForm({ ...vForm, vacancy_type: v })} /></div>
@@ -206,26 +213,35 @@ export default function OshRecruitmentPage() {
       </Dialog>
   );
 
-  if (!allowed) return (
+  if (!allowed) {
+    const areaVacancies = vacancies.filter((v: Vacancy) => v.area_id === leaderAreaId);
+    return (
     <div className="p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold text-foreground">Mis solicitudes de vacantes</h1>
-        <Button onClick={() => setVForm({ vacancy_type: "nueva", opening_date: today, positions_required: 1, status: "activa" })}><Plus className="h-4 w-4 mr-1" />Solicitar vacante</Button>
+        <h1 className="text-3xl font-bold text-foreground">OSH Recruitment{leaderAreaId ? ` · ${areaName(leaderAreaId)}` : ""}</h1>
+        <Button disabled={!leaderAreaId} onClick={() => setVForm({ vacancy_type: "nueva", opening_date: today, positions_required: 1, status: "activa", area_id: leaderAreaId })}><Plus className="h-4 w-4 mr-1" />Vacante</Button>
       </div>
-      <p className="text-sm text-muted-foreground">Recursos Humanos revisa y aprueba cada solicitud.</p>
-      <div className="overflow-x-auto bg-card"><table className="w-full"><thead><tr>
-        {["Código", "Cargo", "Área", "Subárea", "Ciudad", "Tipo", "Posiciones", "Solicitada", "Aprobación", "Motivo"].map(h => <th key={h} className={th}>{h}</th>)}
-      </tr></thead><tbody>
-        {vacancies.length === 0 && <tr><td className={td} colSpan={10}>Aún no has solicitado vacantes.</td></tr>}
-        {vacancies.map((v: Vacancy) => <tr key={v.id}>
-          <td className={td}>{v.code}</td><td className={td}>{v.position}</td><td className={td}>{areaName(v.area_id)}</td><td className={td}>{subName(v.subarea_id)}</td>
-          <td className={td}>{v.city ?? "—"}</td><td className={td}>{lbl(TYPES, v.vacancy_type)}</td><td className={td}>{v.positions_required}</td>
-          <td className={td}>{new Date(v.created_at).toLocaleDateString("es-CO")}</td><td className={td + " font-bold"}>{lbl(A_STATUS, v.approval_status)}</td><td className={td}>{v.rejection_reason ?? "—"}</td>
-        </tr>)}
-      </tbody></table></div>
+      <Tabs defaultValue="solicitudes">
+        <TabsList><TabsTrigger value="solicitudes">Solicitudes ({areaVacancies.length})</TabsTrigger></TabsList>
+        <TabsContent value="solicitudes" className="space-y-3">
+          <p className="text-sm text-muted-foreground">Total de vacantes del área: <b>{areaVacancies.length}</b>. Recursos Humanos revisa y aprueba cada solicitud.</p>
+          <div className="overflow-x-auto bg-card"><table className="w-full"><thead><tr>
+            {["Código", "Cargo", "Subárea", "Ciudad", "Tipo", "Posiciones", "Solicitada", "Aprobación", "Estado", "Motivo"].map(h => <th key={h} className={th}>{h}</th>)}
+          </tr></thead><tbody>
+            {areaVacancies.length === 0 && <tr><td className={td} colSpan={10}>{leaderAreaId ? "Aún no hay vacantes solicitadas en esta área." : "No tienes un área asignada."}</td></tr>}
+            {areaVacancies.map((v: Vacancy) => <tr key={v.id}>
+              <td className={td}>{v.code}</td><td className={td}>{v.position}</td><td className={td}>{subName(v.subarea_id)}</td>
+              <td className={td}>{v.city ?? "—"}</td><td className={td}>{lbl(TYPES, v.vacancy_type)}</td><td className={td}>{v.positions_required}</td>
+              <td className={td}>{new Date(v.created_at).toLocaleDateString("es-CO")}</td><td className={td + " font-bold"}>{lbl(A_STATUS, v.approval_status)}</td>
+              <td className={td}>{v.approval_status === "aprobada" ? lbl(V_STATUS, v.status) : "—"}</td><td className={td}>{v.rejection_reason ?? "—"}</td>
+            </tr>)}
+          </tbody></table></div>
+        </TabsContent>
+      </Tabs>
       {vacancyDialog}
     </div>
-  );
+    );
+  }
 
   const candRows = (list: Candidate[], showVac = true) => (
     <table className="w-full"><thead><tr>

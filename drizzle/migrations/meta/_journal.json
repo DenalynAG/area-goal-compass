@@ -190,6 +190,13 @@
       "when": 1795613563959,
       "tag": "0026_tighten_write_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795954973518,
+      "tag": "0027_leader_area_vacancies",
+      "breakpoints": true
     }
   ]
 }

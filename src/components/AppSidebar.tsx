@@ -331,7 +331,8 @@ export default function AppSidebar() {
       const area = areas.find((a) => norm(a.name) === norm(areaNameForRoute));
       if (!area || !myAssessmentAreaIds.includes(area.id)) return item;
       const child = { to: `/mis-assessments?area=${area.id}`, icon: ClipboardCheck, label: `Mis Assessment (${assessmentCountByArea.get(area.id) ?? 0})` } as any;
-      return { ...item, children: [...item.children, child] };
+      const recruit = { to: `/osh-recruitment?area=${area.id}`, icon: Briefcase, label: "OSH Recruitment" } as any;
+      return { ...item, children: [...item.children, child, recruit] };
     });
   }, [filteredNavItems, myAssessmentAreaIds, areas, assessmentCountByArea]);
 
