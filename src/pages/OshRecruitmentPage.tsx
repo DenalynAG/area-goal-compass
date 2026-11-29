@@ -47,6 +47,10 @@ export default function OshRecruitmentPage() {
     queryKey: ["is_hr", user?.id], enabled: !!user?.id,
     queryFn: async () => { const { data } = await supabase.rpc("is_hr", { _user_id: user!.id }); return !!data; },
   });
+  const { data: isApprover = false } = useQuery({
+    queryKey: ["is_vacancy_approver", user?.id], enabled: !!user?.id,
+    queryFn: async () => { const { data } = await db.rpc("is_vacancy_approver", { _user_id: user!.id }); return !!data; },
+  });
   const allowed = isSuperAdmin || isHR;
   const { data: areas = [] } = useAreas();
   const { data: profiles = [] } = useProfiles();
@@ -234,6 +238,7 @@ export default function OshRecruitmentPage() {
               <td className={td}>{v.city ?? "—"}</td><td className={td}>{lbl(TYPES, v.vacancy_type)}</td><td className={td}>{v.positions_required}</td>
               <td className={td}>{new Date(v.created_at).toLocaleDateString("es-CO")}</td><td className={td + " font-bold"}>{lbl(A_STATUS, v.approval_status)}</td>
               <td className={td}>{v.approval_status === "aprobada" ? lbl(V_STATUS, v.status) : "—"}</td><td className={td}>{v.rejection_reason ?? "—"}</td>
+              {isApprover && <td className={td + " whitespace-nowrap"}>{v.approval_status === "pendiente" && <><Button size="sm" onClick={() => review(v, true)}><Check className="h-4 w-4 mr-1" />Aprobar</Button><Button size="sm" variant="outline" className="ml-1" onClick={() => review(v, false)}><X className="h-4 w-4 mr-1" />Rechazar</Button></>}</td>}
             </tr>)}
           </tbody></table></div>
         </TabsContent>
@@ -325,8 +330,8 @@ export default function OshRecruitmentPage() {
               <td className={td}>{v.city ?? "—"}</td><td className={td}>{lbl(TYPES, v.vacancy_type)}</td><td className={td}>{v.positions_required}</td>
               <td className={td}>{personName(v.requesting_leader_id ?? v.created_by)}</td><td className={td}>{new Date(v.created_at).toLocaleDateString("es-CO")}</td>
               <td className={td + " whitespace-nowrap"}>
-                <Button size="sm" onClick={() => review(v, true)}><Check className="h-4 w-4 mr-1" />Aprobar</Button>
-                <Button size="sm" variant="outline" className="ml-1" onClick={() => review(v, false)}><X className="h-4 w-4 mr-1" />Rechazar</Button>
+                {isApprover ? <><Button size="sm" onClick={() => review(v, true)}><Check className="h-4 w-4 mr-1" />Aprobar</Button>
+                <Button size="sm" variant="outline" className="ml-1" onClick={() => review(v, false)}><X className="h-4 w-4 mr-1" />Rechazar</Button></> : <span className="text-xs text-muted-foreground">Pendiente de aprobador</span>}
               </td></tr>)}
           </tbody></table></div>
         </TabsContent>

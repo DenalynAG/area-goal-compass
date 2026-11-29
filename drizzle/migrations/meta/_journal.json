@@ -197,6 +197,13 @@
       "when": 1795954973518,
       "tag": "0027_leader_area_vacancies",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795955229437,
+      "tag": "0028_vacancy_approvers",
+      "breakpoints": true
     }
   ]
 }

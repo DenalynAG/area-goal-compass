@@ -2965,6 +2965,7 @@ export type Database = {
       }
       is_hr: { Args: { _user_id: string }; Returns: boolean }
       is_seguridad_fisica: { Args: { _user_id: string }; Returns: boolean }
+      is_vacancy_approver: { Args: { _user_id: string }; Returns: boolean }
       move_to_dlq: {
         Args: {
           dlq_name: string
