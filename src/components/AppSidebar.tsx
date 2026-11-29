@@ -321,20 +321,21 @@ export default function AppSidebar() {
       .filter(Boolean) as NavItem[];
   }, [visibleMenuKeys, allowedAreaRoutes]);
 
+  const isAreaLeader = roles.some((r: any) => ['lider_subarea', 'gestor_area', 'admin_area'].includes(r));
   const navWithAssessments = useMemo(() => {
-    if (!myAssessmentAreaIds.length) return filteredNavItems;
-    // Show "Mis Assessments" inside each area where the leader has candidates assigned to evaluate
     const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     return filteredNavItems.map((item) => {
       const areaNameForRoute = AREA_ROUTE_TO_NAME[item.to];
       if (!item.children || !areaNameForRoute) return item;
       const area = areas.find((a) => norm(a.name) === norm(areaNameForRoute));
-      if (!area || !myAssessmentAreaIds.includes(area.id)) return item;
-      const child = { to: `/mis-assessments?area=${area.id}`, icon: ClipboardCheck, label: `Mis Assessment (${assessmentCountByArea.get(area.id) ?? 0})` } as any;
-      const recruit = { to: `/osh-recruitment?area=${area.id}`, icon: Briefcase, label: "OSH Recruitment" } as any;
-      return { ...item, children: [...item.children, child, recruit] };
+      if (!area) return item;
+      const extra: any[] = [];
+      if (myAssessmentAreaIds.includes(area.id)) extra.push({ to: `/mis-assessments?area=${area.id}`, icon: ClipboardCheck, label: `Mis Assessment (${assessmentCountByArea.get(area.id) ?? 0})` });
+      // OSH Recruitment: leaders/area admins request vacancies from each of their areas
+      if (isAreaLeader || isSuperAdmin) extra.push({ to: `/osh-recruitment?area=${area.id}`, icon: Briefcase, label: "OSH Recruitment" });
+      return extra.length ? { ...item, children: [...item.children, ...extra] } : item;
     });
-  }, [filteredNavItems, myAssessmentAreaIds, areas, assessmentCountByArea]);
+  }, [filteredNavItems, myAssessmentAreaIds, areas, assessmentCountByArea, isAreaLeader, isSuperAdmin]);
 
   // Close mobile sidebar on route change
   useEffect(() => {
