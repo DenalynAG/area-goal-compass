@@ -40,6 +40,7 @@ export type Database = {
           visitor_name: string
           zone_requirement: string
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           arl?: string
@@ -159,6 +160,7 @@ export type Database = {
           new_status: string
           previous_status: string | null
         }
+        ComputedFields: never
         Insert: {
           access_id: string
           changed_at?: string
@@ -199,6 +201,7 @@ export type Database = {
           user_id: string | null
           user_name: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -232,6 +235,7 @@ export type Database = {
           name: string
           status: Database["public"]["Enums"]["entity_status"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -272,6 +276,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           candidate_id: string
           competency_id: string
@@ -326,6 +331,7 @@ export type Database = {
           university: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           anos_experiencia?: number | null
           application_date?: string
@@ -405,6 +411,7 @@ export type Database = {
           subtitle: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           behavior?: string | null
           color?: string | null
@@ -446,6 +453,7 @@ export type Database = {
           score: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           competency_id: string
           created_at?: string
@@ -512,6 +520,7 @@ export type Database = {
           updated_at: string
           weighted_score: number | null
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           candidate_id?: string | null
@@ -601,6 +610,7 @@ export type Database = {
           status: string
           subarea_id: string | null
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           asset_serial?: string
@@ -688,6 +698,7 @@ export type Database = {
           user_id: string
           user_name: string | null
         }
+        ComputedFields: never
         Insert: {
           comment: string
           created_at?: string
@@ -729,6 +740,7 @@ export type Database = {
           severity: Database["public"]["Enums"]["finding_severity"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action_description?: string | null
           audit_plan_id: string
@@ -778,6 +790,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_id: string
           audit_type?: string
@@ -843,6 +856,7 @@ export type Database = {
           reported_by: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action_evidence_url?: string | null
           action_plan?: string | null
@@ -895,6 +909,7 @@ export type Database = {
           year: number
           zone: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -932,6 +947,7 @@ export type Database = {
           status: string
           task_type: string
         }
+        ComputedFields: never
         Insert: {
           assigned_user_id?: string | null
           assignment_date?: string
@@ -1003,6 +1019,7 @@ export type Database = {
           status: string
           tower: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           floor: number
@@ -1032,6 +1049,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -1064,6 +1082,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -1092,6 +1111,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1117,6 +1137,7 @@ export type Database = {
           position_name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           criterion_name: string
@@ -1144,6 +1165,7 @@ export type Database = {
           id: string
           score: number | null
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -1192,6 +1214,7 @@ export type Database = {
           type: Database["public"]["Enums"]["evaluation_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           collaborator_user_id: string
           created_at?: string
@@ -1240,6 +1263,7 @@ export type Database = {
           uploaded_by: string
           uploaded_by_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entity_id: string
@@ -1287,6 +1311,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bloque?: string | null
           created_at?: string
@@ -1321,6 +1346,7 @@ export type Database = {
           serial_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           asset_name: string
           collaborator_name: string
@@ -1359,6 +1385,7 @@ export type Database = {
           old_value: number | null
           period_date: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           changed_at?: string
@@ -1398,6 +1425,7 @@ export type Database = {
           target: number | null
           value: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1451,6 +1479,7 @@ export type Database = {
           updated_by: string | null
           year: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           is_locked?: boolean
@@ -1479,6 +1508,7 @@ export type Database = {
           updated_by: string | null
           year: number
         }
+        ComputedFields: never
         Insert: {
           actual?: number | null
           id?: string
@@ -1529,6 +1559,7 @@ export type Database = {
           unit: string | null
           weight_percent: number
         }
+        ComputedFields: never
         Insert: {
           baseline?: number
           calc_method?: string
@@ -1590,6 +1621,7 @@ export type Database = {
           name: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1622,6 +1654,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_id: string
           completed?: boolean
@@ -1666,6 +1699,7 @@ export type Database = {
           subarea_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           area_id: string
           created_at?: string
@@ -1706,6 +1740,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1743,6 +1778,7 @@ export type Database = {
           subarea_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
@@ -1806,6 +1842,7 @@ export type Database = {
           user_id: string
           user_name: string
         }
+        ComputedFields: never
         Insert: {
           avatar?: string | null
           comment: string
@@ -1845,6 +1882,7 @@ export type Database = {
           title: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -1879,6 +1917,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           created_at?: string
@@ -1914,6 +1953,7 @@ export type Database = {
           updated_by: string | null
           updated_by_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1961,6 +2001,7 @@ export type Database = {
           status: Database["public"]["Enums"]["objective_status"]
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -2019,6 +2060,7 @@ export type Database = {
           status: string
           subarea_id: string | null
         }
+        ComputedFields: never
         Insert: {
           area_id?: string | null
           created_at?: string
@@ -2086,6 +2128,7 @@ export type Database = {
           tipo_contrato: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           arl?: string | null
           avatar?: string | null
@@ -2171,6 +2214,7 @@ export type Database = {
           serial_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           asset_type: string
           brand?: string | null
@@ -2215,6 +2259,7 @@ export type Database = {
           nominee_user_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -2279,6 +2324,7 @@ export type Database = {
           updated_at: string
           vacancy_id: string
         }
+        ComputedFields: never
         Insert: {
           application_date?: string
           code?: string
@@ -2346,6 +2392,7 @@ export type Database = {
           updated_at: string
           vacancy_type: string
         }
+        ComputedFields: never
         Insert: {
           approval_status?: string
           approved_at?: string | null
@@ -2419,6 +2466,7 @@ export type Database = {
           nit: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           arl?: string | null
           arl_document_url?: string | null
@@ -2491,6 +2539,7 @@ export type Database = {
           subarea_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action_required?: string | null
           activity_observed?: string | null
@@ -2605,6 +2654,7 @@ export type Database = {
           updated_at: string
           zone_name: string
         }
+        ComputedFields: never
         Insert: {
           area_name: string
           created_at?: string
@@ -2643,6 +2693,7 @@ export type Database = {
           updated_at: string
           zone_name: string
         }
+        ComputedFields: never
         Insert: {
           area_name: string
           created_at?: string
@@ -2685,6 +2736,7 @@ export type Database = {
           name: string
           status: Database["public"]["Enums"]["entity_status"]
         }
+        ComputedFields: never
         Insert: {
           area_id: string
           created_at?: string
@@ -2735,6 +2787,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -2758,6 +2811,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           label: string
@@ -2792,6 +2846,7 @@ export type Database = {
           university: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           anos_experiencia?: number | null
           created_at?: string
@@ -2849,6 +2904,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2873,6 +2929,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -2901,6 +2958,7 @@ export type Database = {
           position: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar?: string | null
           calidad_global_access?: boolean | null
@@ -2935,7 +2993,10 @@ export type Database = {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
-      email_queue_dispatch: { Args: never; Returns: undefined }
+      email_queue_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
