@@ -204,6 +204,13 @@
       "when": 1795955229437,
       "tag": "0028_vacancy_approvers",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796137330631,
+      "tag": "0029_tighten_more_write_policies",
+      "breakpoints": true
     }
   ]
 }
