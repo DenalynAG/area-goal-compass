@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ObjectiveMonthNote from '@/components/ObjectiveMonthNote';
-import { useObjectives, useKPIs, useKPIMeasurements, useAreas, useSubareas, useProfiles, useUserRoles, getProfileName, getAreaNameFromList, useEvidenceCountsByEntity } from '@/hooks/useSupabaseData';
+import { useObjectives, useKPIs, useKPIMeasurements, useAreas, useSubareas, useProfiles, useProfilesFull, useUserRoles, getProfileName, getAreaNameFromList, useEvidenceCountsByEntity } from '@/hooks/useSupabaseData';
 import { getTrafficLight } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { ProgressBar, TrafficLightBadge } from '@/components/StatusBadge';
@@ -51,6 +51,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
   const { data: areas = [] } = useAreas();
   const { data: subareas = [] } = useSubareas();
   const { data: profiles = [] } = useProfiles();
+  const { data: profilesFull = [] } = useProfilesFull();
   const { data: userRoles = [] } = useUserRoles();
   const { isSuperAdmin, hasRole, user } = useAuth();
   const canEditKpi = isSuperAdmin || hasRole('admin_area') || hasRole('gestor_area') || hasRole('lider_subarea');
@@ -1074,34 +1075,33 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
           <div className="flex items-center gap-2">
             {canDownload && (
             <Button variant="outline" size="sm" onClick={() => {
-              const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-              const headers = ['Objetivo', 'Estado', 'Prioridad', 'Área', 'Subárea', 'Responsable', 'Indicador', 'Meta', 'Valor Actual', 'Unidad', 'Línea Base', 'Umbral Verde', 'Umbral Amarillo', 'Umbral Rojo', 'Semáforo', ...months];
+              const headers = ['Cédula', 'Responsable', 'Área', 'Sub Área', 'Objetivo', 'Indicador KPI', 'Meta Revisión', 'Real Revisión', 'Cumplimiento %'];
               const rows: any[][] = [];
+              const year = new Date().getFullYear();
               objectives.forEach(obj => {
                 const areaId = obj.scope_type === 'area' ? obj.scope_id : subareas.find(s => s.id === obj.scope_id)?.area_id ?? '';
                 const subareaName = obj.scope_type === 'subarea' ? (subareas.find(s => s.id === obj.scope_id)?.name ?? '') : '';
                 const areaName = getAreaNameFromList(areas, areaId);
                 const ownerName = getProfileName(profiles, obj.owner_user_id);
-                const objKpis = kpis.filter(k => k.objective_id === obj.id);
-                if (objKpis.length === 0) {
-                  rows.push([obj.title, obj.status, obj.priority, areaName, subareaName, ownerName, '', '', '', '', '', '', '', '', '', ...Array(12).fill('')]);
-                } else {
-                  objKpis.forEach(kpi => {
-                    const light = getTrafficLight(kpi as any);
-                    const currentYear = new Date().getFullYear();
-                    const monthValues = months.map((_, mi) => {
-                      const m = measurements.find(mm => mm.kpi_id === kpi.id && mm.period_date.startsWith(`${currentYear}-${String(mi + 1).padStart(2, '0')}`));
-                      return m ? m.value : '';
-                    });
-                    rows.push([obj.title, obj.status, obj.priority, areaName, subareaName, ownerName, kpi.name, kpi.target, kpi.current_value, kpi.unit ?? '', kpi.baseline, kpi.threshold_green, kpi.threshold_yellow, kpi.threshold_red, light, ...monthValues]);
-                  });
-                }
+                const cedula = (profilesFull as any[]).find(p => p.id === obj.owner_user_id)?.identificacion ?? '';
+                kpis.filter(k => k.objective_id === obj.id).forEach(k => {
+                  const rt = (k as any).review_target, ra = (k as any).review_actual;
+                  const hasReview = rt !== null && rt !== undefined && ra !== null && ra !== undefined;
+                  const target = hasReview ? Number(rt) : getKpiTotalTarget(k.id, year, Number(k.target), measurements, k.calc_method === 'suma' ? 'suma' : k.total_target_method, 1);
+                  const actual = hasReview ? Number(ra) : getKpiActualValue(k.id, year, measurements, k.calc_method, 11, 1);
+                  let pct: number | null = getReviewCompliancePercent(rt, ra, Boolean(k.inverse_thresholds));
+                  if (pct === null && actual !== null) {
+                    const ratio = getKpiComplianceRatio(actual, target, k.inverse_thresholds);
+                    pct = ratio === null ? null : roundCompliancePercent(Math.max(0, Math.min(ratio, 200)));
+                  }
+                  rows.push([cedula, ownerName, areaName, subareaName, obj.title, k.name, target ?? '', actual ?? '', pct === null ? '' : `${pct}%`]);
+                });
               });
               const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
               ws['!cols'] = headers.map(() => ({ wch: 16 }));
               const wb = XLSX.utils.book_new();
               XLSX.utils.book_append_sheet(wb, ws, 'Objetivos');
-              XLSX.writeFile(wb, `Objetivos_${new Date().getFullYear()}.xlsx`);
+              XLSX.writeFile(wb, `Total_KPI_Acumulado_${new Date().getFullYear()}.xlsx`);
             }}>
               <Download className="w-4 h-4 mr-2" />Descargar Todo
             </Button>
