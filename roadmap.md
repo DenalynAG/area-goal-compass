@@ -15,3 +15,5 @@
 - [x] Barras de cumplimiento con el mismo color de la etiqueta (Alto = verde); 13 pruebas y verificación en pantalla: 114%, 110% y 143% en verde.
 
 - [x] Leader Pass: enero–diciembre de 2026 disponibles; plantilla de 84 filas verificada, edición de enero guardada/leída/restaurada y 15 pruebas aprobadas.
+- [x] Corregir importación de vacantes: esperar catálogos y reconocer Housekeeping; Excel adjunto verificado en pantalla con nueve filas válidas y seis pruebas aprobadas, sin guardar vacantes.
+- [ ] Confirmar con el usuario la asignación de la fila Tecnología, registrada en el Excel bajo Operaciones.

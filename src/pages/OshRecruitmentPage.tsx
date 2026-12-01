@@ -14,6 +14,7 @@ import { Plus, Pencil, Trash2, Eye, ShieldAlert, Check, X, Upload, Download } fr
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import { coverageDays } from "@/lib/recruitment";
+import { parseVacancyImport, type VacancyImportRow } from "@/lib/recruitmentImport";
 
 const db = supabase as any;
 const V_STATUS = [
@@ -30,12 +31,7 @@ const NONE = "__none__";
 export const STAGES = ["Reclutamiento", "Prueba técnica", "Assessment", "Exámenes médicos", "Polígrafo", "Contratación"].map(l => ({ value: l.toLowerCase(), label: l }));
 const A_STATUS = [{ value: "pendiente", label: "Pendiente de aprobación" }, { value: "aprobada", label: "Aprobada" }, { value: "rechazada", label: "Rechazada" }];
 const norm = (x: any) => String(x ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const toIso = (v: any): string | null => {
-  if (v === null || v === undefined || v === "") return null;
-  if (typeof v === "number") { const d = XLSX.SSF.parse_date_code(v); return d ? `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}` : null; }
-  const t = String(v).trim(); let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
-  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; return null;
-};
+
 
 type Vacancy = any; type Candidate = any;
 
@@ -52,9 +48,9 @@ export default function OshRecruitmentPage() {
     queryFn: async () => { const { data } = await db.rpc("is_vacancy_approver", { _user_id: user!.id }); return !!data; },
   });
   const allowed = isSuperAdmin || isHR;
-  const { data: areas = [] } = useAreas();
-  const { data: profiles = [] } = useProfiles();
-  const { data: subareas = [] } = useSubareas();
+  const { data: areas = [], refetch: reloadAreas } = useAreas();
+  const { data: profiles = [], refetch: reloadProfiles } = useProfiles();
+  const { data: subareas = [], refetch: reloadSubareas } = useSubareas();
   const canSee = allowed || isLeader;
   const { data: memberships = [] } = useMemberships();
   const [searchParams] = useSearchParams();
@@ -85,7 +81,8 @@ export default function OshRecruitmentPage() {
   const [detail, setDetail] = useState<Vacancy | null>(null);
   const [search, setSearch] = useState("");
   const [importOpen, setImportOpen] = useState(false);
-  const [importRows, setImportRows] = useState<{ row: number; payload?: any; error?: string }[]>([]);
+  const [importRows, setImportRows] = useState<VacancyImportRow[]>([]);
+  const [readingImport, setReadingImport] = useState(false);
   const approved = vacancies.filter((v: Vacancy) => v.approval_status === "aprobada");
   const pendingReq = vacancies.filter((v: Vacancy) => v.approval_status === "pendiente");
 
@@ -152,22 +149,27 @@ export default function OshRecruitmentPage() {
   };
   const parseFile = async (file: File) => {
     if (file.size > 5 * 1024 * 1024) return toast.error("El archivo supera 5 MB");
-    const wb = XLSX.read(await file.arrayBuffer());
-    const grid: any[][] = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
-    const out = grid.slice(1).map((c, i) => ({ c, row: i + 2 })).filter(({ c }) => c.some(x => String(x).trim() !== "")).map(({ c, row }) => {
-      const position = String(c[0]).trim(); if (!position) return { row, error: "Falta el cargo" };
-      let area_id: string | null = null, subarea_id: string | null = null;
-      if (String(c[1]).trim()) { const a = (areas as any[]).find(a => norm(a.name) === norm(c[1])); if (!a) return { row, error: `Área no encontrada: ${c[1]}` }; area_id = a.id; }
-      if (String(c[2]).trim()) { const sa = (subareas as any[]).find(x => norm(x.name) === norm(c[2]) && (!area_id || x.area_id === area_id)); if (!sa) return { row, error: `Subárea no encontrada: ${c[2]}` }; subarea_id = sa.id; area_id = area_id ?? sa.area_id; }
-      const tipo = norm(c[4]) || "nueva"; if (!["nueva", "reemplazo"].includes(tipo)) return { row, error: "Tipo inválido" };
-      const opening = toIso(c[5]) ?? new Date().toISOString().slice(0, 10);
-      let requesting_leader_id: string | null = null;
-      if (String(c[6]).trim()) { const pr = (profiles as any[]).find(p => norm(p.email) === norm(c[6]) || norm(p.name) === norm(c[6])); if (!pr) return { row, error: `Líder no encontrado: ${c[6]}` }; requesting_leader_id = pr.id; }
-      const status = norm(c[8]) || "activa"; if (!V_STATUS.some(o => o.value === status)) return { row, error: "Estado inválido" };
-      const closing = toIso(c[9]); if (status === "cerrada" && !closing) return { row, error: "Vacante cerrada sin fecha de cierre" };
-      return { row, payload: { position, area_id, subarea_id, city: String(c[3]).trim() || null, vacancy_type: tipo, opening_date: opening, requesting_leader_id, positions_required: Math.max(1, Number(c[7]) || 1), status, closing_date: closing, created_by: user?.id } };
-    });
-    setImportRows(out);
+    setReadingImport(true);
+    setImportRows([]);
+    try {
+      const [areaResult, subareaResult, profileResult, buffer] = await Promise.all([
+        reloadAreas(), reloadSubareas(), reloadProfiles(), file.arrayBuffer(),
+      ]);
+      const catalogError = areaResult.error ?? subareaResult.error ?? profileResult.error;
+      if (catalogError) throw catalogError;
+      if (!areaResult.data?.length) throw new Error("No se pudieron cargar las áreas. Intenta nuevamente.");
+      const wb = XLSX.read(buffer);
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      if (!sheet) throw new Error("El archivo no contiene una hoja de vacantes.");
+      const grid = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: "" });
+      const out = parseVacancyImport(grid, areaResult.data, subareaResult.data ?? [], profileResult.data ?? [], user?.id);
+      setImportRows(out);
+      if (!out.length) toast.error("El archivo no contiene filas de vacantes.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo leer el archivo Excel.");
+    } finally {
+      setReadingImport(false);
+    }
   };
   const confirmImport = async () => {
     const ok = importRows.filter(r => r.payload).map(r => r.payload);
@@ -385,17 +387,18 @@ export default function OshRecruitmentPage() {
           <DialogHeader><DialogTitle>Importar vacantes desde Excel</DialogTitle></DialogHeader>
           <div className="flex flex-wrap gap-2 items-center">
             <Button variant="outline" onClick={downloadTemplate}><Download className="h-4 w-4 mr-1" />Descargar plantilla</Button>
-            <Input type="file" accept=".xlsx,.xls,.csv" className="max-w-xs" onChange={e => e.target.files?.[0] && parseFile(e.target.files[0])} />
+            <Input type="file" accept=".xlsx,.xls,.csv" className="max-w-xs" disabled={readingImport} onChange={e => e.target.files?.[0] && parseFile(e.target.files[0])} />
           </div>
+          {readingImport && <p className="text-sm text-muted-foreground">Validando archivo y áreas…</p>}
           {importRows.length > 0 && <>
             <p className="text-sm">{importRows.length} filas · <b>{importRows.filter(r => r.payload).length} válidas</b> · {importRows.filter(r => r.error).length} con error</p>
             <div className="max-h-72 overflow-y-auto"><table className="w-full"><thead><tr><th className={th}>Fila</th><th className={th}>Cargo</th><th className={th}>Área</th><th className={th}>Resultado</th></tr></thead><tbody>
-              {importRows.map(r => <tr key={r.row}><td className={td}>{r.row}</td><td className={td}>{r.payload?.position ?? "—"}</td><td className={td}>{areaName(r.payload?.area_id)}</td>
+              {importRows.map(r => <tr key={r.row}><td className={td}>{r.row}</td><td className={td}>{r.position || "—"}</td><td className={td}>{r.payload ? areaName(String(r.payload.area_id ?? "")) : r.area || "—"}</td>
                 <td className={td + (r.error ? " text-destructive" : "")}>{r.error ?? "OK"}</td></tr>)}
             </tbody></table></div>
           </>}
           <DialogFooter><Button variant="outline" onClick={() => setImportOpen(false)}>Cancelar</Button>
-            <Button disabled={!importRows.some(r => r.payload)} onClick={confirmImport}>Importar {importRows.filter(r => r.payload).length}</Button></DialogFooter>
+            <Button disabled={readingImport || !importRows.some(r => r.payload)} onClick={confirmImport}>Importar {importRows.filter(r => r.payload).length}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

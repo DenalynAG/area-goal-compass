@@ -10,3 +10,4 @@
 - Evidence lists and counters read all API pages in stable order through fetchAllRows, so monthly and total counts never truncate at the response row limit.
 - Leader Pass shares full-year period and template helpers; imports store canonical YYYY-MM keys so historical edits and monthly reads address the same records.
 - Vacancy approval is restricted to is_vacancy_approver() (email list in DB) enforced by trigger guard_vacancy_approval; why: only four named people may approve.
+- Vacancy Excel validation uses a pure parser with refreshed catalogs before matching; why: unloaded areas must not reject valid rows, and subareas must remain within their registered area.
