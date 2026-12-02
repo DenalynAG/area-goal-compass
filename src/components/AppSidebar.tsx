@@ -232,7 +232,8 @@ const navItems: NavItem[] = [
 
 export default function AppSidebar() {
   const { user, roles } = useAuth();
-  const [collapsed, setCollapsed] = useState(false);
+  // After signing in the panel starts reduced to icons; the arrow in the header opens it.
+  const [collapsed, setCollapsed] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   // Start with every section closed: after signing in the menu shows only its top-level options.
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set<string>());
