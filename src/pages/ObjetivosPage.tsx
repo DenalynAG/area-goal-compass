@@ -54,6 +54,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
   const { data: profilesFull = [] } = useProfilesFull();
   const { data: userRoles = [] } = useUserRoles();
   const { isSuperAdmin, hasRole, user } = useAuth();
+  const qc = useQueryClient();
   const canEditKpi = isSuperAdmin || hasRole('admin_area') || hasRole('gestor_area') || hasRole('lider_subarea');
   const canDownload = isSuperAdmin;
   // Meta Revisión / Real Revisión (Total KPI): solo Super Admin y RRHH
@@ -67,9 +68,26 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
     },
   });
   const canEditReview = isSuperAdmin || isHR;
+  // Responsables inactivos: sus objetivos no suman al cumplimiento del área
+  const { data: excludedOwnerIds = new Set<string>() } = useQuery({
+    queryKey: ['objective_owner_exclusions'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('objective_owner_exclusions').select('user_id');
+      if (error) throw error;
+      return new Set((data ?? []).map(r => r.user_id));
+    },
+  });
+  const canToggleOwnerStatus = isSuperAdmin || isHR;
+  const toggleOwnerActive = async (userId: string, active: boolean) => {
+    const { error } = active
+      ? await supabase.from('objective_owner_exclusions').delete().eq('user_id', userId)
+      : await supabase.from('objective_owner_exclusions').insert({ user_id: userId });
+    if (error) { toast.error('No se pudo actualizar el estado'); return; }
+    await qc.invalidateQueries({ queryKey: ['objective_owner_exclusions'] });
+    toast.success(active ? 'Responsable activo' : 'Responsable inactivo: no suma al total del área');
+  };
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const qc = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [importProgress, setImportProgress] = useState({ current: 0, total: 0 });
@@ -435,7 +453,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
   };
 
   const getAreaProgress = (areaId: string) => {
-    return getObjectivesIndicatorProgress(getAreaObjectives(areaId));
+    return getObjectivesIndicatorProgress(getAreaObjectives(areaId).filter(isCountedObjective));
   };
 
   // Total KPI compliance averaged across objectives (uncapped, matches each objective's "X% / Alto" pill)
@@ -444,13 +462,23 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
     setCardProgress(prev => (prev[id] === value ? prev : { ...prev, [id]: value }));
   }, []);
   // Promedia exactamente el valor que muestra la etiqueta de cada objetivo (según su mes seleccionado)
-  const getObjectivesTotalCompliance = (objs: typeof objectives) => {
+  const getEffectiveOwnerId = (o: Tables<'objectives'>) => {
+    if (o.owner_user_id) return o.owner_user_id;
+    if (o.scope_type === 'area') return areas.find(a => a.id === o.scope_id)?.leader_user_id ?? null;
+    return subareas.find(s => s.id === o.scope_id)?.leader_user_id ?? null;
+  };
+  const isCountedObjective = (o: Tables<'objectives'>) => {
+    const owner = getEffectiveOwnerId(o);
+    return !owner || !excludedOwnerIds.has(owner);
+  };
+  const getObjectivesTotalCompliance = (allObjs: typeof objectives, includeInactive = false) => {
+    const objs = includeInactive ? allObjs : allObjs.filter(isCountedObjective);
     if (objs.length === 0) return null;
     return roundCompliancePercent(objs.reduce((s, o) => s + (cardProgress[o.id] ?? getObjProgress(o)), 0) / objs.length);
   };
 
-  const renderTotalCompliancePill = (objs: typeof objectives) => {
-    const value = getObjectivesTotalCompliance(objs);
+  const renderTotalCompliancePill = (objs: typeof objectives, includeInactive = false) => {
+    const value = getObjectivesTotalCompliance(objs, includeInactive);
     if (value === null) return null;
     const { light, label } = getComplianceStatus(value);
     const cls = light === 'verde'
@@ -462,6 +490,28 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
       <span className={`text-[10px] font-semibold px-1.5 py-0.5 border tabular-nums shrink-0 ${cls}`}>
         {value}% / {label}
       </span>
+    );
+  };
+
+  const renderOwnerStatus = (ownerKey: string) => {
+    if (ownerKey === '__none__') return null;
+    const active = !excludedOwnerIds.has(ownerKey);
+    return (
+      <label
+        className="flex items-center gap-1 shrink-0 text-[10px] text-muted-foreground"
+        onClick={e => e.stopPropagation()}
+        title={active ? 'Suma al total del área' : 'Inactivo: no suma al total del área'}
+      >
+        <input
+          type="checkbox"
+          aria-label="Estado"
+          checked={active}
+          disabled={!canToggleOwnerStatus}
+          onChange={e => toggleOwnerActive(ownerKey, e.target.checked)}
+          className="h-3.5 w-3.5 accent-primary"
+        />
+        Estado: {active ? 'Activo' : 'Inactivo'}
+      </label>
     );
   };
 
@@ -531,7 +581,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
       ? null
       : new Set(userRoles.filter(r => r.role === dashRoleFilter).map(r => r.user_id));
     const matchesRole = (o: Tables<'objectives'>) =>
-      !roleUserIds || (o.owner_user_id ? roleUserIds.has(o.owner_user_id) : false);
+      isCountedObjective(o) && (!roleUserIds || (o.owner_user_id ? roleUserIds.has(o.owner_user_id) : false));
     // Decide grouping
     if (dashAreaId === '__all__') {
       return areas.map(a => {
@@ -572,7 +622,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
         Objetivos: objProgress(o),
       };
     });
-  }, [cardProgress, dashAreaId, dashSubareaId, dashRoleFilter, dashMonth, userRoles, areas, subareas, objectives, kpis, measurements, avgWindowEndTop]);
+  }, [excludedOwnerIds, cardProgress, dashAreaId, dashSubareaId, dashRoleFilter, dashMonth, userRoles, areas, subareas, objectives, kpis, measurements, avgWindowEndTop]);
 
   const dashSubareaOptions = useMemo(() => {
     if (dashAreaId === '__all__') return [];
@@ -715,8 +765,9 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
                           {group.objs.length}
                         </span>
                         <div className="flex-1 h-px bg-border" />
-                        <ProgressBar value={getObjectivesTotalCompliance(group.objs) ?? 0} className="w-16 shrink-0" compliance />
-                        {renderTotalCompliancePill(group.objs)}
+                        <ProgressBar value={getObjectivesTotalCompliance(group.objs, true) ?? 0} className="w-16 shrink-0" compliance />
+                        {renderTotalCompliancePill(group.objs, true)}
+                        {renderOwnerStatus(group.key)}
                       </button>
                       {gOpen && (
                         <div className="px-3 pb-3 pt-1 space-y-3">
@@ -795,8 +846,9 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
                             {group.objs.length}
                           </span>
                           <div className="flex-1 h-px bg-border" />
-                          <ProgressBar value={getObjectivesTotalCompliance(group.objs) ?? 0} className="w-16 shrink-0" compliance />
-                          {renderTotalCompliancePill(group.objs)}
+                          <ProgressBar value={getObjectivesTotalCompliance(group.objs, true) ?? 0} className="w-16 shrink-0" compliance />
+                          {renderTotalCompliancePill(group.objs, true)}
+                          {renderOwnerStatus(group.key)}
                         </button>
                         {gOpen && (
                           <div className="px-3 pb-3 pt-1 space-y-3">
@@ -1212,8 +1264,9 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
                                   {group.objs.length}
                                 </span>
                                 <div className="flex-1 h-px bg-border" />
-                                <ProgressBar value={getObjectivesTotalCompliance(group.objs) ?? 0} className="w-16 shrink-0" compliance />
-                                {renderTotalCompliancePill(group.objs)}
+                                <ProgressBar value={getObjectivesTotalCompliance(group.objs, true) ?? 0} className="w-16 shrink-0" compliance />
+                                {renderTotalCompliancePill(group.objs, true)}
+                                {renderOwnerStatus(group.key)}
                               </button>
                               {gOpen && (
                                 <div className="px-3 pb-3 pt-1 space-y-3">
@@ -1308,8 +1361,9 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
                                       {group.objs.length}
                                     </span>
                                     <div className="flex-1 h-px bg-border" />
-                                    <ProgressBar value={getObjectivesTotalCompliance(group.objs) ?? 0} className="w-16 shrink-0" compliance />
-                                    {renderTotalCompliancePill(group.objs)}
+                                    <ProgressBar value={getObjectivesTotalCompliance(group.objs, true) ?? 0} className="w-16 shrink-0" compliance />
+                                    {renderTotalCompliancePill(group.objs, true)}
+                                    {renderOwnerStatus(group.key)}
                                   </button>
                                   {gOpen && (
                                     <div className="px-3 pb-3 pt-1 space-y-3">

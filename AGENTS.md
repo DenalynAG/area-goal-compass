@@ -11,3 +11,4 @@
 - Leader Pass shares full-year period and template helpers; imports store canonical YYYY-MM keys so historical edits and monthly reads address the same records.
 - Vacancy approval is restricted to is_vacancy_approver() (email list in DB) enforced by trigger guard_vacancy_approval; why: only four named people may approve.
 - Vacancy Excel validation uses a pure parser with refreshed catalogs before matching; why: unloaded areas must not reject valid rows, and subareas must remain within their registered area.
+- Objective owners marked inactive (objective_owner_exclusions, toggled by Super Admin/HR) are excluded from area, subarea and dashboard compliance totals but keep their own % visible; why: inactive people must not distort area results.
