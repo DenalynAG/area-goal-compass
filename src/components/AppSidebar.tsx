@@ -234,7 +234,8 @@ export default function AppSidebar() {
   const { user, roles } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set(["/rrhh"]));
+  // Start with every section closed: after signing in the menu shows only its top-level options.
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set<string>());
   const location = useLocation();
   const visibleMenuKeys = useVisibleMenuKeys();
   const { data: areas = [] } = useAreas();
