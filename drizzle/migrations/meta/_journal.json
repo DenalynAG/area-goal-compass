@@ -232,6 +232,13 @@
       "when": 1797280893206,
       "tag": "0032_harden_vacancy_and_leader_pass_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797280991606,
+      "tag": "0033_objectives_year",
+      "breakpoints": true
     }
   ]
 }

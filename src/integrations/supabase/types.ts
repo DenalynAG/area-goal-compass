@@ -2022,6 +2022,7 @@ export type Database = {
           start_date: string | null
           status: Database["public"]["Enums"]["objective_status"]
           title: string
+          year: number
         }
         ComputedFields: never
         Insert: {
@@ -2039,6 +2040,7 @@ export type Database = {
           start_date?: string | null
           status?: Database["public"]["Enums"]["objective_status"]
           title: string
+          year?: number
         }
         Update: {
           created_at?: string
@@ -2055,6 +2057,7 @@ export type Database = {
           start_date?: string | null
           status?: Database["public"]["Enums"]["objective_status"]
           title?: string
+          year?: number
         }
         Relationships: [
           {

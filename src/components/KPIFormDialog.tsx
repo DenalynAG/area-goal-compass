@@ -72,6 +72,14 @@ export default function KPIFormDialog({
   const [weightPercent, setWeightPercent] = useState(0);
   const defaultMonth = getDefaultKpiMonth;
   const [measurementMonth, setMeasurementMonth] = useState(defaultMonth());
+  const objectiveYear = Number((objectives.find(o => o.id === objectiveId) as any)?.year ?? new Date().getFullYear());
+  useEffect(() => {
+    if (!objectiveId) return;
+    if (!measurementMonth.startsWith(`${objectiveYear}-`)) {
+      const allowed = getAllowedKpiMonths(objectiveYear);
+      if (allowed.length) setMeasurementMonth(allowed[0]);
+    }
+  }, [objectiveId, objectiveYear]);
 
   const isMonthLocked = useMemo(() => {
     if (!measurementMonth) return false;
@@ -418,7 +426,7 @@ export default function KPIFormDialog({
               <SearchableSelect
                 value={measurementMonth}
                 onValueChange={setMeasurementMonth}
-                options={getAllowedKpiMonths(new Date().getFullYear()).map(value => ({
+                options={getAllowedKpiMonths(objectiveYear).map(value => ({
                   value,
                   label: new Date(`${value}-01T12:00:00`).toLocaleDateString('es-CO', { month: 'short', year: 'numeric' }),
                 }))}

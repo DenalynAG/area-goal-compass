@@ -45,7 +45,19 @@ interface ObjetivosPageProps {
 }
 
 export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {}) {
-  const { data: objectives = [], isLoading } = useObjectives();
+  const { data: allObjectives = [], isLoading } = useObjectives();
+  const [selectedYear, setSelectedYear] = useState<number>(() => Math.max(2026, Math.min(new Date().getFullYear(), 2027)));
+  const objectiveYears = [2026, 2027];
+  const objectives = useMemo(() => allObjectives.filter(o => ((o as any).year ?? 2026) === selectedYear), [allObjectives, selectedYear]);
+  const yearTabs = (
+    <div className="flex items-center gap-2" role="tablist" aria-label="Año de objetivos">
+      {objectiveYears.map(y => (
+        <Button key={y} role="tab" aria-selected={selectedYear === y} size="sm" variant={selectedYear === y ? 'default' : 'outline'} onClick={() => setSelectedYear(y)}>
+          Objetivos {y}
+        </Button>
+      ))}
+    </div>
+  );
   const { data: kpis = [] } = useKPIs();
   const { data: measurements = [] } = useKPIMeasurements();
   const { data: areas = [] } = useAreas();
@@ -253,7 +265,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
         'sep': '09', 'oct': '10', 'nov': '11', 'dic': '12',
       };
 
-      const currentYear = new Date().getFullYear();
+      const currentYear = selectedYear;
       let skipped = 0;
       let objCreated = 0, objUpdated = 0;
       let kpiCreated = 0, kpiUpdated = 0;
@@ -308,6 +320,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
             scope_id: scopeId,
             owner_user_id: ownerProfile?.id ?? null,
             status: 'activo',
+            year: selectedYear,
             priority: 'media',
           }).select('id').single();
           if (objErr || !newObj) { skipped++; continue; }
@@ -414,7 +427,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
     return kpis.filter(k => objIds.includes(k.objective_id));
   };
 
-  const currentMonthStr = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+  const currentMonthStr = `${selectedYear}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
 
   const getKpiCurrentMonthValue = (kpiId: string) => {
     const m = measurements.find(m => m.kpi_id === kpiId && m.period_date.startsWith(currentMonthStr));
@@ -437,7 +450,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
     const objKpis = kpis.filter(k => k.objective_id === obj.id);
     if (objKpis.length === 0) return obj.progress_percent;
 
-    const currentYear = new Date().getFullYear();
+    const currentYear = selectedYear;
     const values = objKpis.map(k => {
       const reviewPercent = getReviewCompliancePercent((k as any).review_target, (k as any).review_actual, Boolean(k.inverse_thresholds));
       if (reviewPercent !== null) return reviewPercent;
@@ -538,7 +551,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
 
   // ───── Dashboard chart data ─────
   const getKpiAchievement = (k: Tables<'kpis'>) => {
-    const currentYear = new Date().getFullYear();
+    const currentYear = selectedYear;
     const accumulated = getKpiActualValue(k.id, currentYear, measurements, k.calc_method);
     if (accumulated === null) return null;
     const target = getKpiTotalTarget(k.id, currentYear, Number(k.target), measurements, k.calc_method === 'suma' ? 'suma' : k.total_target_method);
@@ -558,7 +571,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
     const monthNum = dashMonth === '__all__' ? null : parseInt(dashMonth, 10);
     const requestedEnd = monthNum ?? avgWindowEndTop;
     const winEnd = Math.min(Math.max(requestedEnd, winStart), winCap);
-    const currentYear = new Date().getFullYear();
+    const currentYear = selectedYear;
     const objProgress = (obj: Tables<'objectives'>) => {
       // Sin mes: misma etiqueta de cumplimiento que muestra cada objetivo (Total KPI)
       if (monthNum === null) return cardProgress[obj.id] ?? getObjProgress(obj);
@@ -661,6 +674,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
 
     return (
       <div className="animate-fade-in space-y-4">
+        {yearTabs}
         {/* Breadcrumb + Back */}
         {!isAreaLocked && (
           <div className="flex items-center justify-between flex-wrap gap-3">
@@ -880,7 +894,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
           })}
         </div>
 
-        <ObjetivoFormDialog open={dialogOpen} onOpenChange={setDialogOpen} objective={editingObj} areas={areas} subareas={subareas} profiles={profiles} />
+        <ObjetivoFormDialog open={dialogOpen} onOpenChange={setDialogOpen} objective={editingObj} areas={areas} subareas={subareas} profiles={profiles} year={selectedYear} />
         <KPIFormDialog open={kpiDialogOpen} onOpenChange={setKpiDialogOpen} kpi={editingKPI} objectives={objectives} areas={areas} subareas={subareas} preselectedObjectiveId={preselectedObjectiveId} />
 
         <AlertDialog open={!!kpiToDelete} onOpenChange={(o) => !o && setKpiToDelete(null)}>
@@ -931,6 +945,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
   // Main view
   return (
     <div className="animate-fade-in space-y-8">
+      {yearTabs}
       {/* Dashboard — Recursos Humanos */}
       <section className="bg-card border-b overflow-hidden">
         <button
@@ -1129,7 +1144,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
             <Button variant="outline" size="sm" onClick={() => {
               const headers = ['Cédula', 'Responsable', 'Área', 'Sub Área', 'Objetivo', 'Indicador KPI', 'Meta Revisión', 'Real Revisión', 'Cumplimiento %'];
               const rows: any[][] = [];
-              const year = new Date().getFullYear();
+              const year = selectedYear;
               objectives.forEach(obj => {
                 const areaId = obj.scope_type === 'area' ? obj.scope_id : subareas.find(s => s.id === obj.scope_id)?.area_id ?? '';
                 const subareaName = obj.scope_type === 'subarea' ? (subareas.find(s => s.id === obj.scope_id)?.name ?? '') : '';
@@ -1153,7 +1168,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
               ws['!cols'] = headers.map(() => ({ wch: 16 }));
               const wb = XLSX.utils.book_new();
               XLSX.utils.book_append_sheet(wb, ws, 'Objetivos');
-              XLSX.writeFile(wb, `Total_KPI_Acumulado_${new Date().getFullYear()}.xlsx`);
+              XLSX.writeFile(wb, `Total_KPI_Acumulado_${selectedYear}.xlsx`);
             }}>
               <Download className="w-4 h-4 mr-2" />Descargar Todo
             </Button>
@@ -1417,7 +1432,7 @@ export default function ObjetivosPage({ areaFilterName }: ObjetivosPageProps = {
         </div>
       </section>
 
-      <ObjetivoFormDialog open={dialogOpen} onOpenChange={setDialogOpen} objective={editingObj} areas={areas} subareas={subareas} profiles={profiles} />
+      <ObjetivoFormDialog open={dialogOpen} onOpenChange={setDialogOpen} objective={editingObj} areas={areas} subareas={subareas} profiles={profiles} year={selectedYear} />
       <KPIFormDialog open={kpiDialogOpen} onOpenChange={setKpiDialogOpen} kpi={editingKPI} objectives={objectives} areas={areas} subareas={subareas} preselectedObjectiveId={preselectedObjectiveId} selectedMonth={kpiSelectedMonth} />
 
       <AlertDialog open={deleteAllOpen} onOpenChange={setDeleteAllOpen}>
@@ -1539,7 +1554,7 @@ function ObjectiveCard({
   // Build months for the current year
   const kpiIds = objKpis.map(k => k.id);
   const relevantMeasurements = (measurements ?? []).filter(m => kpiIds.includes(m.kpi_id) && isKpiMonthAllowed(m.period_date));
-  const currentYear = new Date().getFullYear();
+  const currentYear = Number((obj as any).year ?? 2026);
   const availableMonths = useMemo(() => {
     const months = Array.from({ length: 12 }, (_, i) => {
       const mm = String(i + 1).padStart(2, '0');

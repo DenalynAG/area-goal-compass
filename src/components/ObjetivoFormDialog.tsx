@@ -14,6 +14,7 @@ import { useSystemParameters } from '@/hooks/useSupabaseData';
 import type { Tables } from '@/integrations/supabase/types';
 
 interface Props {
+  year?: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   objective?: Tables<'objectives'> | null;
@@ -22,7 +23,7 @@ interface Props {
   profiles: Tables<'profiles'>[];
 }
 
-export default function ObjetivoFormDialog({ open, onOpenChange, objective, areas, subareas, profiles }: Props) {
+export default function ObjetivoFormDialog({ open, onOpenChange, objective, areas, subareas, profiles, year }: Props) {
   const qc = useQueryClient();
   const { data: systemParams = [] } = useSystemParameters();
   const [saving, setSaving] = useState(false);
@@ -105,6 +106,7 @@ export default function ObjetivoFormDialog({ open, onOpenChange, objective, area
       start_date: startDate || null,
       end_date: endDate || null,
       period: period.trim() || null,
+      ...(objective ? {} : { year: year ?? 2026 }),
       
     };
 
