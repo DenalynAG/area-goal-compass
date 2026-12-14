@@ -55,7 +55,7 @@ const DAY_NAMES = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","S
 
 const isImagePath = (p: string) => /\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(p);
 
-async function signedUrlFor(path: string, seconds = 300) {
+async function signedUrlFor(path: string, seconds = 60) {
   const { data } = await supabase.storage.from("evidencias").createSignedUrl(path, seconds);
   return data?.signedUrl ?? null;
 }
@@ -284,7 +284,7 @@ function ReportSection({ reportType, year, month, restrictAreaId }: { reportType
   };
 
   const viewEvidence = async (path: string) => {
-    const { data, error } = await supabase.storage.from("evidencias").createSignedUrl(path, 300);
+    const { data, error } = await supabase.storage.from("evidencias").createSignedUrl(path, 60);
     if (error || !data?.signedUrl) { toast.error("No se pudo abrir la evidencia"); return; }
     window.open(data.signedUrl, "_blank");
   };

@@ -47,24 +47,22 @@ Deno.serve(async (req) => {
 
     // Auth: validate user JWT if provided; gateway verify_jwt=false allows internal calls
     const authHeader = req.headers.get('Authorization')
-    if (authHeader) {
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    {
       const token = authHeader.replace('Bearer ', '')
       const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
       const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-      const isKnownKey = token === serviceRoleKey || token === anonKey
+      const isKnownKey = token === serviceRoleKey
       if (!isKnownKey) {
-        const userSupabase = createClient(
-          Deno.env.get('SUPABASE_URL')!,
-          anonKey!,
-          { global: { headers: { Authorization: authHeader } } }
-        )
-        const { error: claimsError } = await userSupabase.auth.getClaims(token)
-        if (claimsError) {
-          return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-            status: 401,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          })
-        }
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
       }
     }
 
@@ -127,7 +125,7 @@ Deno.serve(async (req) => {
       await supabase.from('email_send_log').update({ status: 'sent' })
         .eq('message_id', messageId)
 
-      console.log('Transactional email sent', { template, to, messageId })
+      console.log('Transactional email sent', { template, messageId })
 
       return new Response(
         JSON.stringify({ success: true, messageId }),
@@ -135,7 +133,7 @@ Deno.serve(async (req) => {
       )
     } catch (sendError) {
       const errorMsg = sendError instanceof Error ? sendError.message : 'Send failed'
-      console.error('Failed to send transactional email', { error: errorMsg, template, to })
+      console.error('Failed to send transactional email', { error: errorMsg, template })
 
       await supabase.from('email_send_log').update({ status: 'failed', error_message: errorMsg })
         .eq('message_id', messageId)

@@ -159,7 +159,7 @@ export default function EvidencePanel({ entityType, entityId, entityName, open, 
   };
 
   const handleDownload = async (ev: Evidence) => {
-    const { data, error } = await supabase.storage.from('evidencias').createSignedUrl(ev.file_path, 300);
+    const { data, error } = await supabase.storage.from('evidencias').createSignedUrl(ev.file_path, 60);
     if (error || !data?.signedUrl) { toast.error('No se pudo obtener el archivo'); return; }
     window.open(data.signedUrl, '_blank');
   };

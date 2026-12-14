@@ -104,6 +104,17 @@ export default function BpmActionPlanTab() {
     setDialogOpen(true);
   };
 
+  const openEvidence = async (value: string) => {
+    if (!value) return;
+    let path = value;
+    const m = value.match(/\/object\/sign\/evidencias\/([^?]+)/);
+    if (m) path = decodeURIComponent(m[1]);
+    else if (/^https?:/i.test(value)) { window.open(value, "_blank", "noreferrer"); return; }
+    const { data, error } = await supabase.storage.from("evidencias").createSignedUrl(path, 60);
+    if (error || !data?.signedUrl) { toast.error("No se pudo abrir la evidencia"); return; }
+    window.open(data.signedUrl, "_blank", "noreferrer");
+  };
+
   const uploadEvidence = async (file: File, kind: "finding" | "action") => {
     if (!user) return;
     setUploading(kind);
@@ -111,8 +122,7 @@ export default function BpmActionPlanTab() {
       const path = `bpm_action_plan/${user.id}/${Date.now()}_${file.name}`;
       const { error: upErr } = await supabase.storage.from("evidencias").upload(path, file);
       if (upErr) { toast.error(upErr.message); return; }
-      const { data: signed } = await supabase.storage.from("evidencias").createSignedUrl(path, 60 * 60 * 24 * 365);
-      const url = signed?.signedUrl ?? path;
+      const url = path;
       setForm(f => ({ ...f, [kind === "finding" ? "finding_evidence_url" : "action_evidence_url"]: url }));
       toast.success("Evidencia cargada");
     } finally { setUploading(null); }
@@ -202,7 +212,7 @@ export default function BpmActionPlanTab() {
                     <td className="border border-border px-2 py-2 align-top whitespace-pre-wrap">{r.finding_description}</td>
                     <td className="border border-border px-2 py-2 text-center">
                       {r.finding_evidence_url ? (
-                        <a href={r.finding_evidence_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                        <a href="#" onClick={(e) => { e.preventDefault(); openEvidence(r.finding_evidence_url); }} className="inline-flex items-center gap-1 text-primary hover:underline">
                           <ImageIcon className="w-3.5 h-3.5" /> Ver
                         </a>
                       ) : <span className="text-muted-foreground">—</span>}
@@ -216,7 +226,7 @@ export default function BpmActionPlanTab() {
                     </td>
                     <td className="border border-border px-2 py-2 text-center">
                       {r.action_evidence_url ? (
-                        <a href={r.action_evidence_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                        <a href="#" onClick={(e) => { e.preventDefault(); openEvidence(r.action_evidence_url); }} className="inline-flex items-center gap-1 text-primary hover:underline">
                           <ImageIcon className="w-3.5 h-3.5" /> Ver
                         </a>
                       ) : <span className="text-muted-foreground">—</span>}
@@ -288,7 +298,7 @@ export default function BpmActionPlanTab() {
                   Subir
                 </Button>
                 {form.finding_evidence_url && (
-                  <a href={form.finding_evidence_url} target="_blank" rel="noreferrer" className="text-xs text-primary inline-flex items-center gap-1 hover:underline">
+                  <a href="#" onClick={(e) => { e.preventDefault(); openEvidence(form.finding_evidence_url); }} className="text-xs text-primary inline-flex items-center gap-1 hover:underline">
                     <ExternalLink className="w-3 h-3" /> Ver evidencia
                   </a>
                 )}
@@ -316,7 +326,7 @@ export default function BpmActionPlanTab() {
                   Subir
                 </Button>
                 {form.action_evidence_url && (
-                  <a href={form.action_evidence_url} target="_blank" rel="noreferrer" className="text-xs text-primary inline-flex items-center gap-1 hover:underline">
+                  <a href="#" onClick={(e) => { e.preventDefault(); openEvidence(form.action_evidence_url); }} className="text-xs text-primary inline-flex items-center gap-1 hover:underline">
                     <ExternalLink className="w-3 h-3" /> Ver evidencia
                   </a>
                 )}

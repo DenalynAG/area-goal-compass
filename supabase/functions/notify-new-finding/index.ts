@@ -32,6 +32,19 @@ Deno.serve(async (req) => {
     })
     const { data: userData } = await userClient.auth.getUser()
     const callerId = userData?.user?.id ?? null
+    if (!callerId) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    // Only callers who can see the finding under their own access rules may notify
+    const { data: visible } = await userClient.from('audit_findings').select('id').eq('id', finding_id).maybeSingle()
+    if (!visible) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
 
     const admin = createClient(supabaseUrl, serviceKey)
 
@@ -131,7 +144,7 @@ Deno.serve(async (req) => {
         if (emailError) throw emailError
         emailsSent++
       } catch (e) {
-        console.error('email send failed', p.email, e)
+        console.error('email send failed', e instanceof Error ? e.message : 'unknown')
       }
     }
 

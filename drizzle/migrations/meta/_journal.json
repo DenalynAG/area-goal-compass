@@ -225,6 +225,13 @@
       "when": 1796220341724,
       "tag": "0031_objective_owner_exclusions_perf",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797280893206,
+      "tag": "0032_harden_vacancy_and_leader_pass_functions",
+      "breakpoints": true
     }
   ]
 }
