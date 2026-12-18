@@ -253,6 +253,13 @@
       "when": 1797612705279,
       "tag": "0035_mision_cerosh_area_update_policy_perf",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797612738082,
+      "tag": "0036_mision_cerosh_attach_leaders_only",
+      "breakpoints": true
     }
   ]
 }

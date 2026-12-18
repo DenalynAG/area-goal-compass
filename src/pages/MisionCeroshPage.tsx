@@ -144,6 +144,9 @@ function ReportSection({ reportType, year, month, restrictAreaId }: { reportType
   const { user, isSuperAdmin, profile, hasRole } = useAuth();
   const canManage = isSuperAdmin || Boolean((profile as any)?.mision_cerosh_admin);
   const ANDRES_ID = "d6dc750a-4192-46b8-b92f-e297a13f361e";
+  // Solo líderes y gestores adjuntan soportes; los colaboradores solo consultan.
+  const canAttach =
+    isSuperAdmin || hasRole("admin_area") || hasRole("gestor_area") || hasRole("lider_subarea");
   const canManageRecords =
     isSuperAdmin || hasRole("admin_area") || user?.id === ANDRES_ID;
   const meta = REPORT_META[reportType];
@@ -525,6 +528,8 @@ function ReportSection({ reportType, year, month, restrictAreaId }: { reportType
                               </button>
                             </div>
                           </div>
+                        ) : !canAttach ? (
+                          <span className="text-muted-foreground">Sin soporte</span>
                         ) : (
                           <button
                             type="button"
@@ -552,7 +557,7 @@ function ReportSection({ reportType, year, month, restrictAreaId }: { reportType
                             <Pencil className="w-3 h-3" />
                           </button>
                         )}
-                        {hasEvidence && (
+                        {hasEvidence && canAttach && (
                           <button
                             type="button"
                             title="Reemplazar evidencia"
