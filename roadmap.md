@@ -17,3 +17,5 @@
 - [x] Leader Pass: enero–diciembre de 2026 disponibles; plantilla de 84 filas verificada, edición de enero guardada/leída/restaurada y 15 pruebas aprobadas.
 - [x] Corregir importación de vacantes: esperar catálogos y reconocer Housekeeping; Excel adjunto verificado en pantalla con nueve filas válidas y seis pruebas aprobadas, sin guardar vacantes.
 - [ ] Confirmar con el usuario la asignación de la fila Tecnología, registrada en el Excel bajo Operaciones.
+- [x] Momento Seguro: filtro por colaborador observado, incluidos registros antiguos; cuatro pruebas y verificación en pantalla con 9 observaciones y 2 reconocimientos.
+- [x] Momento Seguro: nivel de riesgo bajo, medio, alto o crítico disponible en los tres resultados; verificado en pantalla sin guardar registros de prueba.

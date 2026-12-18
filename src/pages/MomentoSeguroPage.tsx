@@ -37,6 +37,11 @@ import {
   HOTEL_AREA_OPTIONS, MISION_CEROSH_SUBTITLE, MISION_CEROSH_TAGLINE,
 } from "@/lib/hotelAreas";
 import misionLogo from "@/assets/mision-cerosh-logo.png.asset.json";
+import {
+  buildCollaboratorProfileIndex,
+  getObservedCollaboratorKey,
+  getObservedCollaboratorOptions,
+} from "@/lib/momentoSeguroCollaborators";
 
 const NONE = "__none__";
 
@@ -264,6 +269,7 @@ export default function MomentoSeguroPage() {
   const [fHazard, setFHazard] = useState(NONE);
   const [fObsType, setFObsType] = useState(NONE);
   const [fObserver, setFObserver] = useState(NONE);
+  const [fCollaborator, setFCollaborator] = useState(NONE);
   const [fFrom, setFFrom] = useState("");
   const [fTo, setFTo] = useState("");
   const [page, setPage] = useState(1);
@@ -272,6 +278,11 @@ export default function MomentoSeguroPage() {
   const areaOptions = HOTEL_AREA_OPTIONS;
   const subareaOptions = subareas.map((s) => ({ value: s.id, label: s.name }));
   const profileOptions = profiles.map((p) => ({ value: p.id, label: p.name }));
+  const collaboratorProfileIndex = useMemo(() => buildCollaboratorProfileIndex(profiles), [profiles]);
+  const collaboratorOptions = useMemo(
+    () => getObservedCollaboratorOptions(observations, profiles),
+    [observations, profiles],
+  );
 
   // Etiqueta de área: nueva lista oficial, con respaldo a registros antiguos
   const areaLabel = (o: Observation) =>
@@ -288,6 +299,7 @@ export default function MomentoSeguroPage() {
       if (fHazard !== NONE && o.hazard !== fHazard) return false;
       if (fObsType !== NONE && o.observation_type !== fObsType) return false;
       if (fObserver !== NONE && o.observer_user_id !== fObserver) return false;
+      if (fCollaborator !== NONE && getObservedCollaboratorKey(o, collaboratorProfileIndex) !== fCollaborator) return false;
       if (fFrom && o.observation_date < fFrom) return false;
       if (fTo && o.observation_date > fTo) return false;
       if (q) {
@@ -298,7 +310,7 @@ export default function MomentoSeguroPage() {
       }
       return true;
     });
-  }, [observations, areas, search, fArea, fCategory, fRisk, fStatus, fHazard, fObsType, fObserver, fFrom, fTo]);
+  }, [observations, areas, search, fArea, fCategory, fRisk, fStatus, fHazard, fObsType, fObserver, fCollaborator, collaboratorProfileIndex, fFrom, fTo]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -308,7 +320,7 @@ export default function MomentoSeguroPage() {
 
   const resetFilters = () => {
     setSearch(""); setFArea(NONE); setFCategory(NONE); setFRisk(NONE); setFStatus(NONE);
-    setFHazard(NONE); setFObsType(NONE); setFObserver(NONE);
+    setFHazard(NONE); setFObsType(NONE); setFObserver(NONE); setFCollaborator(NONE);
     setFFrom(""); setFTo(""); setPage(1);
   };
 
@@ -818,6 +830,10 @@ export default function MomentoSeguroPage() {
               <SearchableSelect
                 options={[{ value: NONE, label: "Todos los tipos" }, ...OBS_TYPES]}
                 value={fObsType} onValueChange={(v) => { setFObsType(v); setPage(1); }} placeholder="Tipo de observación" />
+              <SearchableSelect
+                options={[{ value: NONE, label: "Todos los colaboradores" }, ...collaboratorOptions]}
+                value={fCollaborator} onValueChange={(v) => { setFCollaborator(v); setPage(1); }}
+                placeholder="Colaborador observado" searchPlaceholder="Buscar colaborador..." />
               <SearchableSelect
                 options={[{ value: NONE, label: "Todos los observadores" }, ...profileOptions]}
                 value={fObserver} onValueChange={(v) => { setFObserver(v); setPage(1); }} placeholder="Observador" />
@@ -1562,6 +1578,17 @@ export default function MomentoSeguroPage() {
                 <SearchableSelect options={BEHAVIOR_CATEGORIES.map((b) => ({ value: b, label: b }))}
                   value={form.behavior_category ?? ""} onValueChange={(v) => setField("behavior_category", v)}
                   placeholder="Seleccionar tipo" /></div>
+              <div>
+                <Label>Nivel de riesgo *</Label>
+                <div className="grid grid-cols-4 gap-2 mt-2">
+                  {(Object.keys(RISK_META) as RiskLevel[]).map((r) => (
+                    <button key={r} type="button" onClick={() => setField("risk_level", r)}
+                      className={`rounded-md border py-2 text-xs sm:text-sm transition-colors ${form.risk_level === r ? "border-foreground bg-muted font-medium" : "border-border hover:bg-muted/50"}`}>
+                      {RISK_META[r].label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </section>
 
             {/* 5. Peligro y riesgo (solo mejora / inseguro) */}
@@ -1580,17 +1607,6 @@ export default function MomentoSeguroPage() {
                     <datalist id="risk-suggestions">
                       {RISK_SUGGESTIONS.map((r) => <option key={r} value={r} />)}
                     </datalist></div>
-                </div>
-                <div>
-                  <Label>Nivel de riesgo *</Label>
-                  <div className="grid grid-cols-4 gap-2 mt-2">
-                    {(Object.keys(RISK_META) as RiskLevel[]).map((r) => (
-                      <button key={r} type="button" onClick={() => setField("risk_level", r)}
-                        className={`rounded-md border py-2 text-xs sm:text-sm transition-colors ${form.risk_level === r ? "border-foreground bg-muted font-medium" : "border-border hover:bg-muted/50"}`}>
-                        {RISK_META[r].label}
-                      </button>
-                    ))}
-                  </div>
                 </div>
               </section>
             )}
