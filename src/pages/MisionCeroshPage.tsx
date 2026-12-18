@@ -256,11 +256,18 @@ function ReportSection({ reportType, year, month, restrictAreaId }: { reportType
       if (upErr) { toast.error("Error subiendo evidencia: " + upErr.message); return; }
       const existing = calDays[dayIdx].recordId;
       if (existing) {
-        const { error } = await supabase
+        const { data: updated, error } = await supabase
           .from("mision_cerosh_reports" as any)
           .update({ evidence_url: path, completed: true, evidence_status: "pendiente", approved_by: null, approved_at: null, ...(notes ? { notes } : {}) })
-          .eq("id", existing);
+          .eq("id", existing)
+          .select("id");
         if (error) { toast.error("Error guardando: " + error.message); return; }
+        if (!updated?.length) {
+          // Sin permiso sobre el registro del día: no dejar el archivo suelto ni avisar un éxito falso.
+          await supabase.storage.from("evidencias").remove([path]);
+          toast.error("No tienes permiso para adjuntar en este registro: lo creó otra persona de un área distinta a la tuya.");
+          return;
+        }
       } else {
         const { error } = await supabase.from("mision_cerosh_reports" as any).insert({
           report_type: reportType,

@@ -239,6 +239,20 @@
       "when": 1797280991606,
       "tag": "0033_objectives_year",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797612692782,
+      "tag": "0034_mision_cerosh_evidence_upload_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797612705279,
+      "tag": "0035_mision_cerosh_area_update_policy_perf",
+      "breakpoints": true
     }
   ]
 }
